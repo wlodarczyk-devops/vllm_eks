@@ -11,6 +11,7 @@ description = "Typed workload models for the AI platform"
 requires-python = ">=3.15"
 dependencies = [
     "pydantic==2.14.4",
+    "httpx==0.28.1",
 ]
 
 [project.optional-dependencies]

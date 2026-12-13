@@ -12,12 +12,12 @@ failure recovery.
 | --- | --- | --- |
 | Infrastructure | Terraform stacks for VPC, EKS, GPU nodes, vLLM, llm-d routing, and Cluster Autoscaler | Existing configuration; this learning work does not establish current live AWS health |
 | [W01: Professional Python](https://github.com/wlodarczyk-devops/vllm_eks/issues/25) | Installable Python package, typed inference/training specs, dataset references, and trusted policy checks | 52 tests passed; type checks passed; unaided explanation gate pending |
-| [W02: Async Python](https://github.com/wlodarczyk-devops/vllm_eks/issues/26) | Implementation is in the separate dependent W02 PR | Not included in this branch; acceptance remains pending |
+| [W02: Async Python](https://github.com/wlodarczyk-devops/vllm_eks/issues/26) | Bounded local poller, async HTTP adapter, retries, and timing experiment | 70 tests passed with four timeout/cancellation tests deselected; type checks passed; those runs and understanding gate pending |
 | W03–W28 | Planned backend, distributed ML, scheduling, workflows, security, and MLOps | Tracked in the [weekly issue index](docs/learning/README.md) |
 
 The Python code is a local learning implementation. It does not yet expose a
-FastAPI server, persist workloads, or submit work to Kubernetes. W01 remains
-**partial**, not verified. W02 implementation and evidence are in its dependent PR.
+FastAPI server, persist workloads, or submit work to Kubernetes. The HTTP adapter
+is tested with simulated responses. W01 and W02 remain **partial**, not verified.
 This repository does not yet implement the complete target platform or establish
 production readiness.
 
@@ -62,12 +62,15 @@ needed:
 cd platform/api
 python3.15 -m venv .venv
 .venv/bin/python -m pip install -e ".[dev]"
-.venv/bin/python -m pytest -q
+.venv/bin/python -m pytest -q -k 'not timeout and not cancellation'
 .venv/bin/python -m mypy
+.venv/bin/python examples/poll_timing.py
 ```
 
-This branch contains W01 only. The dependent W02 PR adds polling, HTTP retries,
-and the timing example; its timeout/cancellation tests require learner predictions.
+The selective test command deliberately leaves four timeout/cancellation cases
+unrun. Follow the [W02 prediction/run sequence](docs/learning/W02.md) before running
+those cases individually, then run the full suite. Recorded timings compare
+simulated I/O; they are not Kubernetes or GPU benchmarks.
 
 ## Existing Terraform infrastructure configuration
 
