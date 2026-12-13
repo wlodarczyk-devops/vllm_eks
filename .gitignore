@@ -3,6 +3,3 @@
 *.tfstate.*
 *.tfplan
 crash.log
-
-# Local learning roadmap; published weekly scope is tracked in GitHub issues.
-/LEARNING_ROADMAP.html
