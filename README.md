@@ -1,10 +1,75 @@
-# vllm_eks
+# vllm_eks — AI workload platform
 
-Terraform for serving an open-weight LLM with [vLLM](https://docs.vllm.ai) on a GPU node of an Amazon EKS cluster in `eu-central-1`.
+A learning and engineering repository for building a self-service AI/ML platform
+on Kubernetes and AWS EKS. The project starts with Terraform-managed vLLM serving
+and grows toward a typed workload API for inference deployments, training runs,
+and batch inference, with reproducible models, controlled GPU use, and measured
+failure recovery.
 
-The model, `Qwen/Qwen3-4B-Instruct-2507`, is served through vLLM's OpenAI-compatible API.
+## Current state
 
-## Architecture
+| Area | Implemented scope | Verification / remaining work |
+| --- | --- | --- |
+| Infrastructure | Terraform stacks for VPC, EKS, GPU nodes, vLLM, llm-d routing, and Cluster Autoscaler | Existing configuration; this learning work does not establish current live AWS health |
+| [W01: Professional Python](https://github.com/wlodarczyk-devops/vllm_eks/issues/25) | Installable Python package, typed inference/training specs, dataset references, and trusted policy checks | 52 tests passed; type checks passed; unaided explanation gate pending |
+| [W02: Async Python](https://github.com/wlodarczyk-devops/vllm_eks/issues/26) | Implementation is in the separate dependent W02 PR | Not included in this branch; acceptance remains pending |
+| W03–W28 | Planned backend, distributed ML, scheduling, workflows, security, and MLOps | Tracked in the [weekly issue index](docs/learning/README.md) |
+
+The Python code is a local learning implementation. It does not yet expose a
+FastAPI server, persist workloads, or submit work to Kubernetes. W01 remains
+**partial**, not verified. W02 implementation and evidence are in its dependent PR.
+This repository does not yet implement the complete target platform or establish
+production readiness.
+
+## Intended final platform
+
+The goal is to let an authorized user submit a workload, follow its status,
+retrieve its artifacts, or call a deployed model through controlled ingress.
+Training and inference share management contracts while using separate execution
+paths.
+
+```text
+SDK / CLI / model clients
+└── Envoy Gateway: TLS, authentication, routing, request limits
+    ├── Management → FastAPI + PostgreSQL + reconciler
+    │   ├── Training → Flyte → RayJob → Kueue → Ray Train workers
+    │   └── Deploy inference applications and observe their state
+    └── Inference → llm-d + vLLM, or composed encoder + classifier serving
+
+EKS: Kubernetes placement + elastic GPU capacity
+S3: versioned datasets, checkpoints, model artifacts, committed batch results
+MLflow: experiment tracking and model registry
+Prometheus / Grafana / DCGM: service and GPU measurements
+Glue / Athena: analytics over committed prediction results
+```
+
+This is the planned architecture. Later weeks add tenant isolation, quota and
+admission, cancellation/recovery, model promotion/rollback, batch inference, cost
+accounting, and an integrated demo. The acceptance goal is reproducible evidence
+for these behaviors, with limitations recorded rather than assumed away.
+
+## Learning plan and local development
+
+The 28-week plan is tracked in [GitHub issues](docs/learning/README.md).
+[Progress](docs/learning/progress.md) and weekly evidence distinguish code checks
+from understanding gates. The local `LEARNING_ROADMAP.html` is intentionally
+ignored; the GitHub issues preserve each week's scope and acceptance criteria.
+
+For the local Python labs, use Python 3.15 or later. No AWS credentials or GPU are
+needed:
+
+```bash
+cd platform/api
+python3.15 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev]"
+.venv/bin/python -m pytest -q
+.venv/bin/python -m mypy
+```
+
+This branch contains W01 only. The dependent W02 PR adds polling, HTTP retries,
+and the timing example; its timeout/cancellation tests require learner predictions.
+
+## Existing Terraform infrastructure configuration
 
 ```text
 AWS eu-central-1
@@ -37,6 +102,9 @@ AWS eu-central-1
 │   └── README.md        # every vLLM option, explained
 ├── llm-d/               # Terraform: llm-d Router PoC (InferencePool CRD, router Helm chart)
 │   └── README.md        # how llm-d works and how to test it
+├── platform/api/         # Local Python workload package and tests
+├── docs/learning/        # Weekly issue index, progress, and recorded evidence
+├── GLOSSARY.md           # Shared workload terminology
 ├── .github/workflows/
 │   └── claude-review.yml  # Claude PR review on "@claude" comments
 ├── CLAUDE.md            # guidelines for Claude Code in this repo
